@@ -1,4 +1,4 @@
-name: Build Android SSH APK
+﻿name: Build Android SSH APK
 
 on:
   push:
