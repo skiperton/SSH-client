@@ -1,5 +1,7 @@
 package com.example.sshclient
 
+import java.net.Inet4Address
+import java.net.NetworkInterface
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -48,6 +50,18 @@ fun SshClientScreen() {
     var isConnected by remember { mutableStateOf(false) }
     var isConnecting by remember { mutableStateOf(false) }
     var errorMsg by remember { mutableStateOf<String?>(null) }
+    val localIp by remember {
+        mutableStateOf(
+            try {
+                NetworkInterface.getNetworkInterfaces()?.toList()
+                    ?.flatMap { it.inetAddresses.toList() }
+                    ?.firstOrNull { !it.isLoopbackAddress && it is Inet4Address }
+                    ?.hostAddress ?: "Не определён"
+            } catch (_: Exception) {
+                "Ошибка сети"
+            }
+        )
+    }
 
     var command by remember { mutableStateOf("") }
     var terminalOutput by remember { mutableStateOf("") }
@@ -82,6 +96,13 @@ fun SshClientScreen() {
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            Text(
+                text = "Ваш IP: $localIp",
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color(0xFF00FF66)
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+
             Text(
                 text = "SSH Подключение",
                 style = MaterialTheme.typography.headlineSmall,
