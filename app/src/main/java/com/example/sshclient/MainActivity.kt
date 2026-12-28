@@ -83,7 +83,7 @@ fun SshClientScreen() {
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = "SSH ульт — Подключение",
+                text = "SSH Подключение",
                 style = MaterialTheme.typography.headlineSmall,
                 color = MaterialTheme.colorScheme.primary
             )
