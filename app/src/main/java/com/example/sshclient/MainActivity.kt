@@ -1,5 +1,9 @@
 package com.example.sshclient
 
+import android.content.Context
+import androidx.compose.ui.platform.LocalContext
+import org.json.JSONArray
+import org.json.JSONObject
 import java.net.Inet4Address
 import java.net.NetworkInterface
 import android.os.Bundle
@@ -61,6 +65,37 @@ fun SshClientScreen() {
                 "Ошибка сети"
             }
         )
+    }
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("ssh_servers_prefs", Context.MODE_PRIVATE) }
+    var savedServers by remember {
+        mutableStateOf(
+            try {
+                val arr = JSONArray(prefs.getString("list", "[]"))
+                List(arr.length()) { arr.getJSONObject(it) }
+            } catch (_: Exception) { emptyList() }
+        )
+    }
+
+    fun saveCurrentServer() {
+        if (host.isBlank() || username.isBlank()) return
+        val newObj = JSONObject().apply {
+            put("host", host.trim())
+            put("port", port.trim().ifBlank { "22" })
+            put("user", username.trim())
+            put("pass", password)
+        }
+        val updated = savedServers.filterNot {
+            it.optString("host") == newObj.optString("host") && it.optString("user") == newObj.optString("user")
+        } + newObj
+        savedServers = updated
+        prefs.edit().putString("list", JSONArray(updated).toString()).apply()
+    }
+
+    fun deleteServer(target: JSONObject) {
+        val updated = savedServers.filterNot { it == target }
+        savedServers = updated
+        prefs.edit().putString("list", JSONArray(updated).toString()).apply()
     }
 
     var command by remember { mutableStateOf("") }
@@ -173,6 +208,7 @@ fun SshClientScreen() {
                                 shellWriter = writer
                                 terminalOutput = ""
                                 isConnected = true
+                                saveCurrentServer()
                                 isConnecting = false
                             }
                             val reader = shell.inputStream.bufferedReader()
@@ -196,8 +232,36 @@ fun SshClientScreen() {
                 },
                 enabled = !isConnecting,
                 modifier = Modifier.fillMaxWidth()
-            ) {
+          ) {
                 Text(if (isConnecting) "Подключение..." else "Подключиться")
+            }
+
+            if (savedServers.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(16.dp))
+                Text("Сохранённые серверы:", style = MaterialTheme.typography.titleSmall, color = Color.Gray)
+                Spacer(modifier = Modifier.height(6.dp))
+                savedServers.forEach { item ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        OutlinedButton(
+                            onClick = {
+                                host = item.optString("host")
+                                port = item.optString("port", "22")
+                                username = item.optString("user")
+                                password = item.optString("pass")
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("${item.optString("user")}@${item.optString("host")}:${item.optString("port")}")
+                        }
+                        TextButton(onClick = { deleteServer(item) }) {
+                            Text("✕", color = Color(0xFFFF5555))
+                        }
+                    }
+                }
             }
         }
     } else {
