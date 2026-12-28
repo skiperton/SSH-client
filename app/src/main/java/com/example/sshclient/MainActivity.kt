@@ -73,7 +73,9 @@ fun SshClientScreen() {
             try {
                 val arr = JSONArray(prefs.getString("list", "[]"))
                 List(arr.length()) { arr.getJSONObject(it) }
-            } catch (_: Exception) { emptyList() }
+            } catch (_: Exception) {
+                emptyList<JSONObject>()
+            }
         )
     }
 
